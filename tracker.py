@@ -12,13 +12,13 @@ from data import CHECKINS, GOALS, RAW_LOG, TODAY
 
 # -------- Level 1 --------
 # How many different days have a check in for this resolution.
-def days_done(checkins, resolution):
-    unique_days = {
-        checkin_date 
-        for checkin_date, res in checkins
-        if res == resolution
+def days_done(checkins, resolution):                          # Takes parameters: checkins (list of tuples), resolution (string)
+    unique_days = {                                           # Uses a set to automatically remove duplicates
+        checkin_date                                          # Only checkin_date is stored in the set
+        for checkin_date, res in checkins                     # Loops through each tuple in checkins, unpacking it into checkin_date 1st and res 2nd   
+        if res == resolution                                  # Filters the checkins to only include those that match the specified resolution
     }
-    return len(unique_days)
+    return len(unique_days)                                   # Counts the number of unique days in the set and returns that count
 
 
 # -------- Level 2 --------
