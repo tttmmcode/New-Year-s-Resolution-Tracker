@@ -129,12 +129,67 @@ def weekly_streaks(checkins, resolution, per_week, today):    # Takes parameters
 
 # -------- Level 5 --------
 # Turn the messy log into check ins. Returns (checkins, bad_lines).
-def clean_log(lines, goals, today):
-    return None                                
+def clean_log(lines, goals, today):                                 # Takes parameters: lines (list of strings), goals (list of strings), today (string)
+    today_dt, checkins, bad = date.fromisoformat(today), [], []     # Initializes today_dt as a date object, checkins as an empty list to store valid check-ins, and bad as an empty list to store line numbers of invalid entries
+
+    for i, raw in enumerate(lines, 1):                              # Loops through each line in the input lines, enumerating them starting from 1 to keep track of line numbers for error reporting
+        parts = [p.strip() for p in raw.split(",")]                 # Splits each line by commas and strips whitespace from each part, creating a list of parts for further processing
+        if len(parts) != 2 or not all(parts):                       # Checks if the line has exactly two parts and that neither part is empty; if not, it adds the line number to the bad list and continues to the next line
+            bad.append(i)                                           # Adds the line number to the bad list
+            continue
+
+        a, b = parts[0].lower(), parts[1].lower()                   # Converts both parts to lowercase for case-insensitive comparison
+        if a == "undo":                                             # Checks if the first part is "undo", indicating that the user wants to remove a previous check-in for the specified resolution (b)
+            idx = next((j for j in range(len(checkins) - 1, -1, -1) if checkins[j][1] == b), None) # Finds the index of the last check-in for the specified resolution (b) in the checkins list, searching backwards; if not found, idx will be None
+            if b in goals and idx is not None:                      # If the resolution (b) is in the goals list and a corresponding check-in was found, it removes that check-in from the checkins list
+                checkins.pop(idx)                                   # Removes the check-in at the found index from the checkins list
+            else:
+                bad.append(i)                                       # Adds the line number to the bad list if the resolution (b) is not in the goals list or if no corresponding check-in was found to undo
+            continue
+
+        dt = _parse_date(parts[0])                                  # Parses the first part of the line (the date string) into a date object using the _parse_date helper function; if parsing fails, dt will be None
+        if b not in goals or dt is None or dt > today_dt:           # Checks if the resolution (b) is not in the goals list, if the date parsing failed (dt is None), or if the parsed date is in the future (greater than today); if any of these conditions are true, it adds the line number to the bad list and continues to the next line
+            bad.append(i)                                           # Adds the line number to the bad list
+            continue
+
+        checkins.append((dt.isoformat(), b))                        # Appends a tuple containing the parsed date (in ISO format) and the resolution (b) to the checkins list, indicating a valid check-in entry
+
+    return checkins, bad                                            # Returns a tuple containing the list of valid check-ins and the list of line numbers for invalid entries
+
+
+def _parse_date(s):                                                 # Helper function to parse a date string into a date object. Returns None if the string is not a valid date.
+    for sep, order in (("-", (0, 1, 2)), ("/", (2, 0, 1))):         # Loops through two possible date formats: "YYYY-MM-DD" (with "-" separator) and "DD/MM/YYYY" (with "/" separator), along with their corresponding order of year, month, and day indices
+        if sep in s:                                                # Checks if the current separator is present in the input string (s); if so, it proceeds to split the string and validate the date format
+            p = s.split(sep)                                        
+            lens = [len(x) for x in p]                              # Creates a list of lengths for each part of the split date string to validate the expected format (e.g., 4-2-2 for "YYYY-MM-DD" and 1-1-4 for "DD/MM/YYYY")
+            ok = (sep == "-" and lens == [4, 2, 2]) or (            # Checks if the date format is valid based on the separator and the lengths of the parts; for "-" separator, it expects lengths [4, 2, 2] (YYYY-MM-DD), and for "/" separator, it expects lengths [1, 1, 4] (D/M/YYYY)
+                sep == "/" and len(p) == 3 and lens[2] == 4 and lens[0] in (1, 2) and lens[1] in (1, 2) # Validates that the "/" separator has exactly three parts, with the last part being 4 digits (year) and the first two parts being 1 or 2 digits (day and month)
+            )
+            if ok:                                                  # If the date format is valid, it attempts to create a date object using the parsed parts in the correct order (year, month, day) based on the specified order for the current separator
+                try:
+                    return date(int(p[order[0]]), int(p[order[1]]), int(p[order[2]])) # Creates a date object using the parsed year, month, and day values converted to integers; if successful, it returns the date object
+                except ValueError:                                                    # Catches any ValueError that may occur during the creation of the date object (e.g., invalid day or month values) and continues to the next iteration of the loop to try the other date format
+                    return None                                                       # Returns None if the date object creation fails
+    return None                                                                       # Returns None if neither date format is valid, indicating that the input string (s) could not be parsed into a valid date object
+                                
 
 # One row per resolution: (resolution, days, longest, current, unit).
-def report(lines, goals, today):
-    return None
+def report(lines, goals, today):                                    # Takes parameters: lines (list of strings), goals (list of strings), today (string)
+    checkins, _ = clean_log(lines, goals, today)                    # Cleans the input log lines using the clean_log function, which returns a list of valid check-ins and a list of bad line numbers (the latter is ignored in this case)
+    rows = []                                                       # Initializes an empty list to store the report rows for each resolution
+
+    for res, goal in goals.items():                                 # Loops through each resolution and its corresponding goal in the goals dictionary
+        days = days_done(checkins, res)                             # Calls the days_done function to calculate the number of unique days with check-ins for the current resolution (res)
+        if goal == "daily":                                         # Checks if the goal for the current resolution is "daily"
+            longest, current = freeze_streaks(checkins, res, today) # Calls the freeze_streaks function to calculate the longest and current streaks for daily check-ins, considering one freeze per calendar month
+            unit = "days"                                           # Sets the unit of measurement for the streaks to "days" since the goal is daily
+        else:
+            longest, current = weekly_streaks(checkins, res, goal, today) # Calls the weekly_streaks function to calculate the longest and current streaks for weekly check-ins, based on the specified goal (number of check-ins per week)
+            unit = "weeks"                                          # Sets the unit of measurement for the streaks to "weeks" since the goal is weekly
+        rows.append((res, days, longest, current, unit))            # Appends a tuple containing the resolution, number of unique days, longest streak, current streak, and unit of measurement to the rows list for the report
+
+    rows.sort(key=lambda row: (-row[1], row[0]))                    # Sorts the rows list in descending order based on the number of unique days (row[1]) and, in case of ties, sorts alphabetically by resolution name (row[0]) to ensure a consistent and organized report
+    return rows                                                     # Returns the sorted list of report rows, each containing information about a resolution's check-in statistics, including the number of unique days, longest streak, current streak, and unit of measurement
 
 
 if __name__ == "__main__":
