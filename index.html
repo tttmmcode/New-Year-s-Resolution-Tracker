@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resolution Streak Tracker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #e11d48;
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --hit-bg: #dcfce7;
+      --hit-text: #166534;
+      --hit-border: #86efac;
+      --frz-bg: #e0f2fe;
+      --frz-text: #075985;
+      --frz-border: #7dd3fc;
+      --mis-bg: #fee2e2;
+      --mis-text: #991b1b;
+      --mis-border: #fca5a5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.5rem 1rem 3rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .date-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface);
+      padding: 0.45rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .date-picker-wrap label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="date"], input[type="month"], select {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #f8fafc;
+      font-family: inherit;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      text-transform: capitalize;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.25rem;
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: block;
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-undo {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    .btn-undo:hover {
+      background: #ffe4e6;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 1.25rem;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .cal-controls {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.4rem;
+      text-align: center;
+    }
+
+    .dow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding-bottom: 0.25rem;
+    }
+
+    .day-cell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.2rem;
+      min-height: 52px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 0.15rem;
+    }
+
+    .day-cell.empty {
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .day-num {
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .day-tag {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .hit { background: var(--hit-bg); border-color: var(--hit-border); color: var(--hit-text); }
+    .frz { background: var(--frz-bg); border-color: var(--frz-border); color: var(--frz-text); }
+    .mis { background: var(--mis-bg); border-color: var(--mis-border); color: var(--mis-text); }
+    .tdy { outline: 2px solid var(--text); outline-offset: 1px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 0.85rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .report-line {
+      margin: 0 0 0.5rem;
+      padding: 0.6rem 0.8rem;
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .report-line:last-child { margin-bottom: 0; }
+
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+    .log-res { font-weight: 700; text-transform: capitalize; }
+    .log-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Resolution Streak Tracker</h1>
+        <p>Check in, track monthly freezes, and watch your streaks grow.</p>
+      </div>
+      <div class="date-picker-wrap">
+        <label for="simDate">Active Date</label>
+        <input id="simDate" type="date" value="2027-01-21" />
+      </div>
+    </header>
+
+    <div id="cards" class="cards"></div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Month View Calendar</h3>
+        <div class="cal-controls">
+          <select id="calRes">
+            <option value="read">read</option>
+            <option value="code">code</option>
+            <option value="gym">gym</option>
+          </select>
+          <input id="calMonth" type="month" value="2027-01" />
+        </div>
+      </div>
+      <div id="calendarGrid" class="cal-grid"></div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#86efac;"></span> Hit (Checked in)</span>
+        <span class="legend-item"><span class="dot" style="background:#7dd3fc;"></span> Freeze (1/month)</span>
+        <span class="legend-item"><span class="dot" style="background:#fca5a5;"></span> Missed</span>
+        <span class="legend-item"><span class="dot" style="border:2px solid #0f172a; background:#fff;"></span> Today</span>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Friendly Report</h3>
+        </div>
+        <div id="friendlyReport"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Recent Check-Ins</h3>
+        </div>
+        <ul id="logList" class="log-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GOALS = { read: "daily", gym: 3, code: "daily" };
+    let entries = [
+      ["2027-01-01", "read"], ["2027-01-02", "read"], ["2027-01-03", "read"],
+      ["2027-01-01", "gym"], ["2027-01-04", "gym"], ["2027-01-06", "gym"]
+    ];
+
+    function parseDay(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function addDays(dt, n) {
+      return new Date(dt.getTime() + n * 86400000);
+    }
+
+    function daysDone(list, res) {
+      return new Set(list.filter(([, r]) => r === res).map(([d]) => d)).size;
+    }
+
+    function freezeStreaks(list, res, todayStr) {
+      const set = new Set(list.filter(([, r]) => r === res).map(([d]) => d));
+      if (!set.size) return [0, 0];
+      const sorted = [...set].sort();
+      const todayDt = parseDay(todayStr);
+      let longest = 0, run = 0, month = null, freeze = false, active = false;
+
+      for (let cur = parseDay(sorted[0]); cur < todayDt; cur = addDays(cur, 1)) {
+        const mKey = `${cur.getUTCFullYear()}-${cur.getUTCMonth()}`;
+        if (mKey !== month) { month = mKey; freeze = true; }
+        const iso = cur.toISOString().slice(0, 10);
+        if (set.has(iso)) {
+          run += 1;
+          longest = Math.max(longest, run);
+          active = true;
+        } else if (freeze) {
+          freeze = false;
+          active = true;
+        } else {
+          run = 0;
+          active = false;
+        }
+      }
+
+      if (set.has(todayStr)) {
+        run += 1;
+        longest = Math.max(longest, run);
+        return [longest, run];
+      }
+      return [longest, active ? run : 0];
+    }
+
+    function weeklyStreaks(list, res, perWeek, todayStr) {
+      const set = new Set(list.filter(([, r]) => r === res).map(([d]) => d));
+      if (!set.size) return [0, 0];
+      const sorted = [...set].sort();
+      const mondayOffset = (dt) => (dt.getUTCDay() + 6) % 7;
+      const firstDt = parseDay(sorted[0]);
+      const firstMon = addDays(firstDt, -mondayOffset(firstDt));
+      const todayDt = parseDay(todayStr);
+      const curMon = addDays(todayDt, -mondayOffset(todayDt));
+
+      let longest = 0, run = 0;
+      for (let wk = firstMon; wk <= curMon; wk = addDays(wk, 7)) {
+        const wkEnd = addDays(wk, 6);
+        let count = 0;
+        for (let d = wk; d <= wkEnd; d = addDays(d, 1)) {
+          if (set.has(d.toISOString().slice(0, 10))) count += 1;
+        }
+        if (count >= perWeek) {
+          run += 1;
+          longest = Math.max(longest, run);
+        } else if (wk < curMon) {
+          run = 0;
+        }
+      }
+      return [longest, run];
+    }
+
+    function getDayStatuses(list, res, todayStr) {
+      const set = new Set(list.filter(([, r]) => r === res).map(([d]) => d));
+      const statusMap = {};
+      if (!set.size) return statusMap;
+
+      const sorted = [...set].sort();
+      const todayDt = parseDay(todayStr);
+      let month = null;
+      let freeze = false;
+
+      for (let cur = parseDay(sorted[0]); cur <= todayDt; cur = addDays(cur, 1)) {
+        const mKey = `${cur.getUTCFullYear()}-${cur.getUTCMonth()}`;
+        if (mKey !== month) {
+          month = mKey;
+          freeze = true;
+        }
+        const iso = cur.toISOString().slice(0, 10);
+        if (set.has(iso)) {
+          statusMap[iso] = "HIT";
+        } else if (cur.getTime() === todayDt.getTime()) {
+          statusMap[iso] = "TDY";
+        } else if (freeze) {
+          statusMap[iso] = "FRZ";
+          freeze = false;
+        } else {
+          statusMap[iso] = "MIS";
+        }
+      }
+      return statusMap;
+    }
+
+    function renderCalendar(todayStr) {
+      const res = document.getElementById("calRes").value;
+      const ymVal = document.getElementById("calMonth").value || todayStr.slice(0, 7);
+      const [year, month] = ymVal.split("-").map(Number);
+      const grid = document.getElementById("calendarGrid");
+      const statusMap = getDayStatuses(entries, res, todayStr);
+
+      const dows = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      let html = dows.map((d) => `<div class="dow">${d}</div>`).join("");
+
+      const firstOfMonth = new Date(Date.UTC(year, month - 1, 1));
+      const startPad = (firstOfMonth.getUTCDay() + 6) % 7;
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+      for (let i = 0; i < startPad; i++) {
+        html += `<div class="day-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const st = statusMap[iso] || "";
+        const cls = st === "HIT" ? "hit" : st === "FRZ" ? "frz" : st === "MIS" ? "mis" : "";
+        const tdyCls = iso === todayStr ? " tdy" : "";
+        const label = st === "TDY" ? "TODAY" : st;
+        html += `<div class="day-cell ${cls}${tdyCls}"><span class="day-num">${day}</span><span class="day-tag">${label}</span></div>`;
+      }
+
+      grid.innerHTML = html;
+    }
+
+    function checkIn(res) {
+      const d = document.getElementById("simDate").value;
+      if (d) entries.push([d, res]);
+      render();
+    }
+
+    function undoLast(res) {
+      for (let i = entries.length - 1; i >= 0; i--) {
+        if (entries[i][1] === res) {
+          entries.splice(i, 1);
+          break;
+        }
+      }
+      render();
+    }
+
+    function render() {
+      const todayStr = document.getElementById("simDate").value || "2027-01-21";
+      const cardsEl = document.getElementById("cards");
+      const reportEl = document.getElementById("friendlyReport");
+      cardsEl.innerHTML = "";
+
+      const reportLines = [];
+
+      for (const [res, goal] of Object.entries(GOALS)) {
+        const days = daysDone(entries, res);
+        const [longest, current] = goal === "daily"
+          ? freezeStreaks(entries, res, todayStr)
+          : weeklyStreaks(entries, res, goal, todayStr);
+        const unit = goal === "daily" ? "days" : "weeks";
+        const goalLabel = goal === "daily" ? "Daily" : `${goal}/week`;
+
+        cardsEl.innerHTML += `
+          <div class="card">
+            <div>
+              <div class="card-top">
+                <h2>${res}</h2>
+                <span class="badge">${goalLabel}</span>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-box">
+                  <span class="stat-val">${days}</span>
+                  <span class="stat-lbl">Days</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-val">${longest}</span>
+                  <span class="stat-lbl">Best (${unit[0]})</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-val">${current}</span>
+                  <span class="stat-lbl">Now (${unit[0]})</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-primary" onclick="checkIn('${res}')">+ Check in</button>
+              <button class="btn-undo" onclick="undoLast('${res}')">Undo</button>
+            </div>
+          </div>
+        `;
+
+        const dayWord = days === 1 ? "day" : "days";
+        const longWord = longest === 1 ? unit.slice(0, -1) : unit;
+        const curWord = current === 1 ? unit.slice(0, -1) : unit;
+        reportLines.push(
+          `<p class="report-line"><strong>${res}</strong>: ${days} ${dayWord} done, longest streak ${longest} ${longWord}, current streak ${current} ${curWord}.</p>`
+        );
+      }
+
+      reportEl.innerHTML = reportLines.join("");
+      renderCalendar(todayStr);
+
+      const logEl = document.getElementById("logList");
+      logEl.innerHTML = entries
+        .slice()
+        .reverse()
+        .slice(0, 12)
+        .map(([d, r]) => `<li class="log-item"><span class="log-res">${r}</span><span class="log-date">${d}</span></li>`)
+        .join("");
+    }
+
+    document.getElementById("simDate").addEventListener("change", render);
+    document.getElementById("calRes").addEventListener("change", render);
+    document.getElementById("calMonth").addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
