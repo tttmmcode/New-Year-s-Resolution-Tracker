@@ -52,8 +52,46 @@ def daily_streaks(checkins, resolution, today):               # Takes parameters
 
 # -------- Level 3 --------
 # Same as Level 2, with one freeze per calendar month.
-def freeze_streaks(checkins, resolution, today):
-    return None
+def freeze_streaks(checkins, resolution, today):              # Takes parameters: checkins (list of tuples), resolution (string), today (string)
+    days = {                                                  # Creates a set of unique dates for the specified resolution
+        date.fromisoformat(d)                                 # Converts the checkin_date string to a date object so that it can be sorted and compared
+        for d, res in checkins                                # Loops through each tuple in checkins, unpacking it into d (checkin_date) 1st and res (resolution) 2nd
+        if res == resolution                                  # Filters the checkins to only include those that match the specified resolution
+    }
+    if not days:                                              # If there are no days in the set (i.e., no check-ins for the specified resolution), return (0, 0) for longest and current streaks
+        return (0, 0)
+
+    today_dt = date.fromisoformat(today)                      # Converts the today string to a date object for comparison with the last day in the streak
+    longest = run = 0                                         # Initializes the longest streak and current run to 0
+    month = None                                              # Initializes the month variable to None, which will be used to track the current month during iteration
+    freeze = False                                            # Initializes the freeze variable to False, which will be used to indicate whether a freeze has occurred in the current month
+    active = False                                            # Initializes the active variable to False, which will be used to indicate whether the current streak is active
+
+    cur = min(days)                                           # Sets the current date to the earliest check-in date in the set of days
+    while cur < today_dt:                                     # Loops through each day from the earliest check-in date to the day before today
+        if (cur.year, cur.month) != month:                    # Checks if the current date is in a new month compared to the previous month
+            month = (cur.year, cur.month)                     # Updates the month variable to the current year and month
+            freeze = True                                     # Resets the freeze variable to True, allowing for one freeze per month
+
+        if cur in days:                                       # Checks if the current date is in the set of check-in days
+            run += 1                                          # Increments the current run count by 1 if the current date is a check-in day
+            longest = max(longest, run)                       # Updates the longest streak if the current run exceeds the previous longest streak
+            active = True                                     # Sets the active variable to True, indicating that the current streak is active
+        elif freeze:                                          # Checks if a freeze is available for the current month
+            freeze = False                                    # Uses the freeze for the current month, preventing further freezes until the next month
+            active = True                                     # Sets the active variable to True, indicating that the current streak is still active despite the missed day
+        else:
+            run = 0                                           # Resets the current run to 0 if the current date is not a check-in day and no freeze is available
+            active = False                                    # Sets the active variable to False, indicating that the current streak has ended
+
+        cur += timedelta(days=1)                              # Moves to the next day for the next iteration of the loop
+
+    if today_dt in days:                                      # Checks if today is a check-in day
+        run += 1                                              # Increments the current run count by 1 if today is a check-in day
+        longest = max(longest, run)                           # Updates the longest streak if the current run exceeds the previous longest streak
+        return (longest, run)                                 # Returns a tuple containing the longest streak and the current streak counts if today is a check-in day
+
+    return (longest, run if active else 0)                    # Returns a tuple containing the longest streak and the current streak counts, with the current streak set to 0 if it is not active (i.e., if today is not a check-in day and the streak has ended)
 
 
 # -------- Level 4 --------
