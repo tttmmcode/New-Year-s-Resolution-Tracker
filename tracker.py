@@ -96,15 +96,41 @@ def freeze_streaks(checkins, resolution, today):              # Takes parameters
 
 # -------- Level 4 --------
 # (longest, current) streak of weeks in a row that met the goal.
-def weekly_streaks(checkins, resolution, per_week, today):
-    return None
+def weekly_streaks(checkins, resolution, per_week, today):    # Takes parameters: checkins (list of tuples), resolution (string), per_week (int), today (string)
+    days = {                                                  # Creates a set of unique dates for the specified resolution
+        date.fromisoformat(d)                                 # Converts the checkin_date string to a date object so that it can be sorted and compared
+        for d, res in checkins                                # Loops through each tuple in checkins, unpacking it into d (checkin_date) 1st and res (resolution) 2nd
+        if res == resolution                                  # Filters the checkins to only include those that match the specified resolution
+    } 
+    if not days:                                              # If there are no days in the set (i.e., no check-ins for the specified resolution), return (0, 0) for longest and current streaks
+        return (0, 0)
+
+    today_dt = date.fromisoformat(today)                            # Converts the today string to a date object for comparison with the last day in the streak
+    first_monday = min(days) - timedelta(days=min(days).weekday())  # Calculates the first Monday on or before the earliest check-in date in the set of days
+    current_monday = today_dt - timedelta(days=today_dt.weekday())  # Calculates the most recent Monday on or before today, which will be used as the end of the current week for streak calculations
+
+    longest = run = 0                                               # Initializes the longest streak and current run to 0
+    week_start = first_monday                                       # Sets the starting point for the weekly streak calculations to the first Monday calculated earlier
+
+    while week_start <= current_monday:                             # Loops through each week from the first Monday to the current Monday
+        week_end = week_start + timedelta(days=6)
+        count = sum(1 for d in days if week_start <= d <= week_end) # Counts the number of check-in days that fall within the current week (from week_start to week_end)
+
+        if count >= per_week:                                       # Checks if the number of check-ins for the current week meets or exceeds the required per_week goal
+            run += 1                                                # Increments the current run count by 1 if the weekly goal is met
+            longest = max(longest, run)                             # Updates the longest streak if the current run exceeds the previous longest streak
+        elif week_start < current_monday:                           # Checks if the current week is before the current Monday, indicating that the streak has been broken
+            run = 0                                                 # Resets the current run to 0 if the weekly goal is not met and the week is before the current week, indicating that the streak has been broken
+
+        week_start += timedelta(days=7)                             # Moves to the next week for the next iteration of the loop
+
+    return (longest, run)                                           # Returns a tuple containing the longest streak and the current streak counts
 
 
 # -------- Level 5 --------
 # Turn the messy log into check ins. Returns (checkins, bad_lines).
 def clean_log(lines, goals, today):
-    return None
-
+    return None                                
 
 # One row per resolution: (resolution, days, longest, current, unit).
 def report(lines, goals, today):
